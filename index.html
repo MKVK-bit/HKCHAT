@@ -1,0 +1,489 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HK CHAT BY MKVK</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #e9edef;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 450px;
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 5px 25px #0002;
+    }
+
+    .header {
+      background: #075e54;
+      color: white;
+      text-align: center;
+      padding: 22px;
+    }
+
+    .header h1 {
+      font-size: 25px;
+    }
+
+    .header p {
+      margin-top: 5px;
+      font-size: 13px;
+    }
+
+    .page {
+      padding: 25px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .main-btn {
+      width: 100%;
+      background: #128c7e;
+      color: white;
+      margin-top: 12px;
+    }
+
+    .switch {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    .switch span {
+      color: #075e54;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #chatPage {
+      display: none;
+    }
+
+    .chat-top {
+      background: #075e54;
+      color: white;
+      padding: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-top button {
+      background: white;
+      color: #075e54;
+      padding: 8px 12px;
+    }
+
+    #messages {
+      height: 420px;
+      overflow-y: auto;
+      padding: 15px;
+      background: #efeae2;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 10px 13px;
+      margin: 9px 0;
+      border-radius: 10px;
+      background: white;
+      overflow-wrap: anywhere;
+    }
+
+    .mine {
+      background: #d9fdd3;
+      margin-left: auto;
+    }
+
+    .sender {
+      font-size: 12px;
+      font-weight: bold;
+      color: #075e54;
+      margin-bottom: 5px;
+    }
+
+    .time {
+      text-align: right;
+      font-size: 10px;
+      color: #777;
+      margin-top: 5px;
+    }
+
+    .send-area {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #f7f7f7;
+    }
+
+    .send-area input {
+      flex: 1;
+      margin: 0;
+      min-width: 0;
+    }
+
+    .send-area button {
+      background: #128c7e;
+      color: white;
+    }
+
+    #status {
+      text-align: center;
+      color: #c0392b;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>HK CHAT</h1>
+    <p>BY MKVK | Private Chat</p>
+  </div>
+
+  <!-- LOGIN / REGISTER PAGE -->
+  <div class="page" id="loginPage">
+
+    <h2 id="formTitle">Welcome Back!</h2>
+    <p style="color:#777; margin-top:8px;">
+      Login to continue chatting.
+    </p>
+
+    <input type="text" id="name" placeholder="Your name" style="display:none;">
+    <input type="email" id="email" placeholder="Email address">
+    <input type="password" id="password" placeholder="Password">
+
+    <button class="main-btn" id="authButton">Login</button>
+
+    <div class="switch">
+      <span id="switchText">New user? Create an account</span>
+    </div>
+
+    <p id="status"></p>
+  </div>
+
+  <!-- CHAT PAGE -->
+  <div id="chatPage">
+
+    <div class="chat-top">
+      <div>
+        <strong>HK CHAT</strong>
+        <div id="userLabel" style="font-size:12px;"></div>
+      </div>
+
+      <button id="logoutButton">Logout</button>
+    </div>
+
+    <div id="messages">
+      <p style="text-align:center;color:#777;">
+        Welcome to HK CHAT!
+      </p>
+    </div>
+
+    <div class="send-area">
+      <input type="text" id="messageInput"
+             placeholder="Type a message...">
+      <button id="sendButton">Send</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script type="module">
+
+  import { initializeApp }
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged,
+    updateProfile
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+  import {
+    getDatabase,
+    ref,
+    push,
+    onValue
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+
+  // FIREBASE CONFIGURATION
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDRQFf4KuO6T9ZGch77HguAs6KoqlTqv9k",
+    authDomain: "memobit-2026.firebaseapp.com",
+    databaseURL: "https://memobit-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "memobit-2026",
+    storageBucket: "memobit-2026.firebasestorage.app",
+    messagingSenderId: "695223948687",
+    appId: "1:695223948687:web:bfcc46d2f0556710a867fa",
+    measurementId: "G-NF1WT501RD"
+  };
+
+
+  // INITIALIZE FIREBASE
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  const messagesRef = ref(db, "privateChat/messages");
+
+
+  // HTML ELEMENTS
+
+  const loginPage = document.getElementById("loginPage");
+  const chatPage = document.getElementById("chatPage");
+  const nameInput = document.getElementById("name");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const authButton = document.getElementById("authButton");
+  const switchText = document.getElementById("switchText");
+  const formTitle = document.getElementById("formTitle");
+  const status = document.getElementById("status");
+  const messageInput = document.getElementById("messageInput");
+  const messagesBox = document.getElementById("messages");
+
+  let isRegistering = false;
+  let currentUser = null;
+  let stopListening = null;
+
+
+  // SWITCH LOGIN / REGISTER
+
+  switchText.addEventListener("click", () => {
+    isRegistering = !isRegistering;
+
+    nameInput.style.display = isRegistering ? "block" : "none";
+    formTitle.textContent = isRegistering ? "Create Account" : "Welcome Back!";
+    authButton.textContent = isRegistering ? "Register" : "Login";
+    switchText.textContent = isRegistering
+      ? "Already have an account? Login"
+      : "New user? Create an account";
+
+    status.textContent = "";
+  });
+
+
+  // REGISTER / LOGIN
+
+  authButton.addEventListener("click", async () => {
+
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    const name = nameInput.value.trim();
+
+    status.textContent = "";
+
+    if (!email || !password || (isRegistering && !name)) {
+      status.textContent = "Please fill in all required fields.";
+      return;
+    }
+
+    try {
+
+      if (isRegistering) {
+
+        const result = await createUserWithEmailAndPassword(
+          auth, email, password
+        );
+
+        await updateProfile(result.user, {
+          displayName: name
+        });
+
+      } else {
+
+        await signInWithEmailAndPassword(
+          auth, email, password
+        );
+
+      }
+
+    } catch (error) {
+      status.textContent = error.message;
+    }
+
+  });
+
+
+  // CHECK LOGIN STATUS
+
+  onAuthStateChanged(auth, (user) => {
+
+    if (user) {
+
+      currentUser = user;
+
+      loginPage.style.display = "none";
+      chatPage.style.display = "block";
+
+      document.getElementById("userLabel").textContent =
+        user.displayName || user.email;
+
+      loadMessages();
+
+    } else {
+
+      currentUser = null;
+
+      if (stopListening) {
+        stopListening();
+        stopListening = null;
+      }
+
+      chatPage.style.display = "none";
+      loginPage.style.display = "block";
+
+    }
+
+  });
+
+
+  // SEND MESSAGE
+
+  async function sendMessage() {
+
+    const text = messageInput.value.trim();
+
+    if (!text || !currentUser) return;
+
+    try {
+
+      await push(messagesRef, {
+        text: text,
+        senderId: currentUser.uid,
+        senderName: currentUser.displayName || currentUser.email,
+        createdAt: Date.now()
+      });
+
+      messageInput.value = "";
+
+    } catch (error) {
+      alert("Message could not be sent: " + error.message);
+    }
+
+  }
+
+  document.getElementById("sendButton")
+    .addEventListener("click", sendMessage);
+
+  messageInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") sendMessage();
+  });
+
+
+  // LOAD REAL-TIME MESSAGES
+
+  function loadMessages() {
+
+    if (stopListening) stopListening();
+
+    stopListening = onValue(messagesRef, (snapshot) => {
+
+      messagesBox.innerHTML = "";
+
+      const data = snapshot.val();
+
+      if (!data) {
+        messagesBox.textContent = "No messages yet. Say hello!";
+        return;
+      }
+
+      const messages = Object.entries(data)
+        .sort((a, b) =>
+          (a[1].createdAt || 0) - (b[1].createdAt || 0)
+        );
+
+      messages.forEach(([id, message]) => {
+
+        const bubble = document.createElement("div");
+
+        bubble.className = "message";
+
+        if (message.senderId === currentUser.uid) {
+          bubble.classList.add("mine");
+        }
+
+        const sender = document.createElement("div");
+        sender.className = "sender";
+        sender.textContent = message.senderName || "User";
+
+        const content = document.createElement("div");
+        content.textContent = message.text || "";
+
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = message.createdAt
+          ? new Date(message.createdAt).toLocaleString()
+          : "";
+
+        bubble.appendChild(sender);
+        bubble.appendChild(content);
+        bubble.appendChild(time);
+
+        messagesBox.appendChild(bubble);
+
+      });
+
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+
+    });
+
+  }
+
+
+  // LOGOUT
+
+  document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+</script>
+
+</body>
+</html>
